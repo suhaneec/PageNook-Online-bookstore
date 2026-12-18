@@ -1,0 +1,169 @@
+// PageNook data model. SQLite locally, Turso (libSQL) in production via driver adapter.
+// SQLite has no enums: role = "USER" | "ADMIN"; format type = "PAPERBACK" | "HARDCOVER".
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         String     @default("USER")
+  createdAt    DateTime   @default(now())
+  cartItems    CartItem[]
+  orders       Order[]
+  reviews      Review[]
+}
+
+model Author {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  bio       String
+  born      String?
+  origin    String?
+  createdAt DateTime @default(now())
+  books     Book[]
+}
+
+model Genre {
+  id      String @id @default(cuid())
+  slug    String @unique
+  name    String
+  tagline String @default("")
+  books   Book[]
+}
+
+model Book {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  title       String
+  authorId    String
+  author      Author       @relation(fields: [authorId], references: [id])
+  genreId     String
+  genre       Genre        @relation(fields: [genreId], references: [id])
+  language    String
+  coverUrl    String?
+  blurb       String
+  pages       Int?
+  year        Int?
+  releaseDate DateTime?
+  featured    Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  formats     BookFormat[]
+  reviews     Review[]
+  orderItems  OrderItem[]
+  summary     ReviewSummary?
+  recs        RecommendationCache?
+
+  @@index([authorId])
+  @@index([genreId])
+  @@index([language])
+}
+
+model BookFormat {
+  id         String      @id @default(cuid())
+  bookId     String
+  book       Book        @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  type       String
+  price      Int
+  stock      Int         @default(0)
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@unique([bookId, type])
+}
+
+model CartItem {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  formatId  String
+  format    BookFormat @relation(fields: [formatId], references: [id], onDelete: Cascade)
+  quantity  Int        @default(1)
+  createdAt DateTime   @default(now())
+
+  @@unique([userId, formatId])
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  number      String      @unique
+  userId      String
+  user        User        @relation(fields: [userId], references: [id])
+  status      String      @default("CONFIRMED")
+  subtotal    Int
+  giftWrap    Boolean     @default(false)
+  giftWrapFee Int         @default(0)
+  giftMessage String?
+  shipping    Int         @default(0)
+  total       Int
+  shipName    String
+  phone       String
+  line1       String
+  line2       String?
+  city        String
+  state       String
+  pincode     String
+  paymentLast4 String
+  createdAt   DateTime    @default(now())
+  items       OrderItem[]
+
+  @@index([userId])
+}
+
+model OrderItem {
+  id          String     @id @default(cuid())
+  orderId     String
+  order       Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  bookId      String
+  book        Book       @relation(fields: [bookId], references: [id])
+  formatId    String
+  format      BookFormat @relation(fields: [formatId], references: [id])
+  title       String
+  formatType  String
+  unitPrice   Int
+  quantity    Int
+  releaseDate DateTime?
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookId    String
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  rating    Int
+  body      String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, bookId])
+  @@index([bookId])
+}
+
+model ReviewSummary {
+  bookId      String   @id
+  book        Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  summary     String
+  tags        String // JSON array of "Aspect: value"
+  reviewCount Int
+  source      String // "ai" | "fallback"
+  updatedAt   DateTime @updatedAt
+}
+
+model RecommendationCache {
+  bookId    String   @id
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  payload   String // JSON [{bookId, reason}]
+  source    String // "ai" | "fallback"
+  createdAt DateTime @default(now())
+}

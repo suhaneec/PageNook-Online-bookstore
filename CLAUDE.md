@@ -32,6 +32,7 @@ npm run build && npm start    # production build
 BASE_URL=http://localhost:3000 npm run verify   # needs a running server; 26 checks (RBAC, ownership, empty cart, stock)
 npm run db:turso              # create schema on Turso (TURSO_DATABASE_URL/TURSO_AUTH_TOKEN)
 node scripts/sanitize-log.mjs <export> logs/<name>.txt   # redact secrets from session logs
+streamlit run streamlit_app/app.py && python streamlit_app/verify.py   # Streamlit edition (Gemini AI via GEMINI_API_KEY)
 ```
 
 Demo accounts (seeded): `admin@pagenook.in` / `Admin@123` (admin), `reader@pagenook.in` / `Reader@123` (user),
@@ -53,6 +54,8 @@ src/components/...          UI (BookCard tilt, Book3D showcase, FormatSwitcher, 
 scripts/verify.ts           verification script (HTTP + lib level)
 scripts/turso-push.ts       applies schema SQL to Turso
 scripts/sanitize-log.mjs    redacts secrets from exported session logs
+scripts/export-catalog.ts   exports prisma/catalog.ts to streamlit_app/data/seed.json
+streamlit_app/              Streamlit (Python) edition for Streamlit Cloud: app.py, pn/{db,services,ai,ui}.py, verify.py
 ```
 
 ## Rules that must hold (security)
@@ -65,6 +68,11 @@ scripts/sanitize-log.mjs    redacts secrets from exported session logs
    `updateMany({ where: { id, stock: { gte: qty } } })` and aborts if any row fails (no overselling).
 5. Prices are always taken from the DB at checkout, never from the client.
 6. Never commit `.env`, API keys or passwords other than the documented demo seed credentials.
+
+## Streamlit edition
+Same security rules, enforced in `streamlit_app/pn/services.py` (admin writes call `_assert_admin`, which re-reads the
+role). After changing `prisma/catalog.ts`, re-run `npx tsx scripts/export-catalog.ts`. Its SQLite file resets on
+Streamlit Cloud restarts.
 
 ## Conventions
 - Money is stored as integer rupees (`Int`). Format with `formatINR()`.

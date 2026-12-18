@@ -6,7 +6,7 @@ hardcover formats with separate price and stock, AI recommendations and AI revie
 
 | | |
 |---|---|
-| **Live URL** | _TODO: add after deploying (see [Deploy](#deploy))_ |
+| **Live URL (Streamlit)** | _TODO: add after deploying (see [Streamlit edition](#streamlit-edition))_ |
 | **GitHub** | https://github.com/suhaneec/PageNook-Online-bookstore |
 
 ## Tech stack
@@ -110,6 +110,31 @@ TURSO_DATABASE_URL=libsql://… TURSO_AUTH_TOKEN=… npm run db:seed    # seed
 
 In Vercel, set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `AUTH_SECRET` (32+ random chars), `ANTHROPIC_API_KEY` and
 `DATABASE_URL="file:./dev.db"` (Prisma requires the variable even when the adapter is used). Then deploy and add the URL above.
+
+## Streamlit edition
+
+`streamlit_app/` is a Python/Streamlit version of the same store, for hosting on **Streamlit Community Cloud**. It
+shares the catalogue (`streamlit_app/data/seed.json`, exported from `prisma/catalog.ts` with
+`npx tsx scripts/export-catalog.ts`) and the covers in `public/covers`, and keeps the same rules: role re-read from
+the DB on every run, admin writes check the role, orders looked up by `id` **and** `user_id`, one-transaction checkout
+with a conditional stock decrement, DB prices only, gift wrap ₹49 / 150-char message, pre-orders, reviews with a
+"Customers say" summary from 3 reviews, "Books like this", and "Use my location" (browser geolocation).
+
+Differences from the Next.js site: it uses SQLite inside the app container, so on Streamlit Cloud the data **resets to
+the seed when the app restarts or sleeps**. Animations are simpler, though the 360° hero book and cover tilt are kept.
+AI uses **Gemini** when `GEMINI_API_KEY` is set (otherwise Claude if `ANTHROPIC_API_KEY` is set, otherwise the
+deterministic fallback); the labels say which one produced the text.
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r streamlit_app/requirements.txt
+streamlit run streamlit_app/app.py          # http://localhost:8501
+python streamlit_app/verify.py              # 14 logic checks (ownership, RBAC, oversell, totals)
+```
+
+**Deploy:** https://share.streamlit.io → *Create app* → repository `suhaneec/PageNook-Online-bookstore`, branch `main`,
+main file `streamlit_app/app.py`, Python 3.12. Under *Advanced settings → Secrets* paste the contents of
+`.streamlit/secrets.toml.example` with real values (`AUTH_SECRET`, optional `GEMINI_API_KEY`). Never commit secrets.
 
 ## Session logs
 

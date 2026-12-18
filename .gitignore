@@ -45,3 +45,9 @@ prisma/*.db
 prisma/*.db-journal
 .env
 !.env.example
+
+# Streamlit edition
+streamlit_app/data/pagenook.db*
+streamlit_app/data/.auth_secret
+.streamlit/secrets.toml
+__pycache__/

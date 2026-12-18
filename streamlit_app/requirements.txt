@@ -1,0 +1,6 @@
+streamlit==1.68.0
+bcrypt==5.1.0
+requests==2.34.2
+streamlit-js-eval==1.0.0
+google-genai==3.11.1
+anthropic==2.22.0

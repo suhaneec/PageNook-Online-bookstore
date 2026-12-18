@@ -6,7 +6,7 @@ hardcover formats with separate price and stock, AI recommendations and AI revie
 
 | | |
 |---|---|
-| **Live URL (Streamlit)** | _TODO: add after deploying (see [Streamlit edition](#streamlit-edition))_ |
+| **Live URL (Streamlit)** | https://pagenook-online-bookstoregit-mfwwud7d95g7yx4buz7cqk.streamlit.app|
 | **GitHub** | https://github.com/suhaneec/PageNook-Online-bookstore |
 
 ## Tech stack
